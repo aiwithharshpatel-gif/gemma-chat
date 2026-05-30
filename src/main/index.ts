@@ -256,7 +256,8 @@ async function handleChat(req: ChatRequest, channel: string): Promise<void> {
       streamLoop: for await (const chunk of chatStream({
         model: req.model,
         messages: baseMessages,
-        signal: abort.signal
+        signal: abort.signal,
+        mode: req.mode
       })) {
         if (chunk.content) {
           if (firstToken) {
@@ -381,6 +382,11 @@ async function handleChat(req: ChatRequest, channel: string): Promise<void> {
             baseMessages.push({
               role: 'tool',
               content: `[${hadError ? 'error' : 'ok'}] ${found.name}: ${result}`
+            })
+            // Add explicit user prompt after tool execution to guide Gemma 4 back into assistant role
+            baseMessages.push({
+              role: 'user',
+              content: 'Continue with the next step or provide your response.'
             })
             executedAction = true
             if (livePath) {
