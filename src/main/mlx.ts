@@ -426,11 +426,17 @@ export interface MLXChatOptions {
   messages: MLXChatMessage[]
   signal?: AbortSignal
   temperature?: number
+  mode?: 'chat' | 'code'
 }
 
 export async function* chatStream(
   opts: MLXChatOptions
 ): AsyncGenerator<{ content?: string; done?: boolean }> {
+  // Gemma 4 models perform better with lower temperature for tool-calling consistency
+  const isGemma4 = opts.model.includes('gemma-4')
+  const defaultTemp = isGemma4 ? (opts.mode === 'code' ? 0.3 : 0.4) : 0.7
+  const temperature = opts.temperature ?? defaultTemp
+
   const res = await fetch(`${MLX_URL}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -441,7 +447,7 @@ export async function* chatStream(
         content: m.content
       })),
       stream: true,
-      temperature: opts.temperature ?? 0.7,
+      temperature,
       max_tokens: 8192
     }),
     signal: opts.signal
